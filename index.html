@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Family Tree</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Toolbar -->
+  <header id="toolbar">
+    <div class="toolbar-left">
+      <div class="app-logo">
+        <svg class="logo-tree" viewBox="0 0 32 32" fill="none">
+          <path d="M16 2C16 2 8 8 8 16H14V28H18V16H24C24 8 16 2 16 2Z" fill="#A8D5A2"/>
+          <path d="M16 6C16 6 10 11 10 18H14.5V28H17.5V18H22C22 11 16 6 16 6Z" fill="#5D9C59"/>
+          <rect x="14.5" y="26" width="3" height="4" rx="1" fill="#8B6340"/>
+        </svg>
+        <h1>My Family Tree</h1>
+      </div>
+    </div>
+    <div class="toolbar-center">
+      <button id="btn-zoom-out" class="toolbar-btn icon-btn" title="Zoom Out (-)">&#8722;</button>
+      <span id="zoom-display">100%</span>
+      <button id="btn-zoom-in" class="toolbar-btn icon-btn" title="Zoom In (+)">&#43;</button>
+      <button id="btn-fit" class="toolbar-btn icon-btn" title="Fit to Screen (F)">
+        <svg viewBox="0 0 18 18" width="14" height="14" fill="currentColor">
+          <path d="M1 1h5v2H3v3H1V1zm11 0h5v5h-2V3h-3V1zM1 12h2v3h3v2H1v-5zm14 3h-3v2h5v-5h-2v3z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="toolbar-right">
+      <button class="toolbar-btn add-person-btn" id="btn-add-first" onclick="openAddDialog(null,null)">
+        <span>&#43;</span> Add Person
+      </button>
+      <div class="toolbar-divider"></div>
+      <button class="toolbar-btn" id="btn-backup" onclick="backup()" title="Download backup JSON">
+        <svg viewBox="0 0 18 18" width="14" height="14" fill="currentColor" style="margin-right:4px">
+          <path d="M9 12l-4-4h3V2h2v6h3L9 12z"/><path d="M2 14h14v2H2z"/>
+        </svg>
+        Backup
+      </button>
+      <button class="toolbar-btn" id="btn-restore" onclick="triggerRestore()" title="Restore from JSON">
+        <svg viewBox="0 0 18 18" width="14" height="14" fill="currentColor" style="margin-right:4px">
+          <path d="M9 6l4 4h-3v6H8v-6H5L9 6z"/><path d="M2 2h14v2H2z"/>
+        </svg>
+        Restore
+      </button>
+      <input type="file" id="restore-input" accept=".json" onchange="restore(event)" style="display:none">
+    </div>
+  </header>
+
+  <!-- Main Tree Viewport -->
+  <div id="tree-viewport">
+    <div id="tree-world">
+      <svg id="svg-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="cards-layer"></div>
+      <div id="del-btns-layer"></div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div id="empty-state">
+    <div class="empty-wrap">
+      <div class="empty-illustration">
+        <svg viewBox="0 0 120 120" width="100" height="100">
+          <circle cx="60" cy="60" r="56" fill="#F5EDE0" stroke="#D4B896" stroke-width="2"/>
+          <!-- Tree -->
+          <ellipse cx="60" cy="42" rx="22" ry="20" fill="#A8D5A2"/>
+          <ellipse cx="48" cy="50" rx="16" ry="14" fill="#7EC87A"/>
+          <ellipse cx="72" cy="50" rx="16" ry="14" fill="#7EC87A"/>
+          <ellipse cx="60" cy="38" rx="18" ry="16" fill="#5D9C59"/>
+          <rect x="57" y="58" width="6" height="16" rx="2" fill="#8B6340"/>
+          <!-- Roots/ground -->
+          <path d="M45 74 Q60 70 75 74" stroke="#8B6340" stroke-width="2" fill="none"/>
+          <!-- People dots -->
+          <circle cx="42" cy="86" r="7" fill="#5B9BD5" stroke="white" stroke-width="2"/>
+          <circle cx="60" cy="86" r="7" fill="#E879A6" stroke="white" stroke-width="2"/>
+          <circle cx="78" cy="86" r="7" fill="#5B9BD5" stroke="white" stroke-width="2"/>
+          <line x1="42" y1="86" x2="60" y2="86" stroke="#C8A882" stroke-width="1.5"/>
+          <line x1="60" y1="86" x2="78" y2="86" stroke="#C8A882" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <h2>Start Your Family Tree</h2>
+      <p>Add your first family member to begin building your tree</p>
+      <button class="btn-primary large" onclick="openAddDialog(null,null)">&#43; Add First Member</button>
+    </div>
+  </div>
+
+  <!-- Person Dialog -->
+  <div id="dialog-overlay" class="hidden" onclick="handleOverlayClick(event)">
+    <div id="person-dialog">
+      <div class="dialog-header">
+        <h2 id="dialog-title">Add Family Member</h2>
+        <button class="dialog-close-btn" onclick="closeDialog()">
+          <svg viewBox="0 0 14 14" width="12" height="12" fill="currentColor">
+            <path d="M13 1L1 13M1 1l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="dialog-context" class="dialog-context hidden"></div>
+
+      <div class="dialog-body">
+        <!-- Photo -->
+        <div class="photo-section">
+          <div id="photo-area" class="photo-area" onclick="triggerPhotoUpload()">
+            <div id="photo-placeholder" class="photo-placeholder">
+              <svg viewBox="0 0 40 40" width="32" height="32" fill="none">
+                <circle cx="20" cy="14" r="7" fill="#C8A882"/>
+                <path d="M4 34c0-8.837 7.163-16 16-16s16 7.163 16 16" fill="#C8A882"/>
+              </svg>
+              <span>Add Photo</span>
+            </div>
+            <img id="photo-preview" class="hidden" alt="Preview">
+          </div>
+          <input type="file" id="photo-input" accept="image/*" onchange="handlePhotoChange(event)" style="display:none">
+          <button class="btn-text-danger hidden" id="photo-remove" onclick="removePhoto()">Remove photo</button>
+        </div>
+
+        <!-- Name Row -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="f-firstname">First Name</label>
+            <input type="text" id="f-firstname" placeholder="First name" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="f-lastname">Last Name</label>
+            <input type="text" id="f-lastname" placeholder="Last name" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Gender -->
+        <div class="form-group">
+          <label>Gender</label>
+          <div class="gender-toggle" id="gender-toggle">
+            <button class="gender-opt active" data-g="male" onclick="pickGender(this,'male')">
+              <span class="g-icon">♂</span> Male
+            </button>
+            <button class="gender-opt" data-g="female" onclick="pickGender(this,'female')">
+              <span class="g-icon">♀</span> Female
+            </button>
+            <button class="gender-opt" data-g="other" onclick="pickGender(this,'other')">
+              <span class="g-icon">◯</span> Other
+            </button>
+          </div>
+        </div>
+
+        <!-- Birthday -->
+        <div class="form-group">
+          <label for="f-birthday">Birthday</label>
+          <input type="text" id="f-birthday" placeholder="e.g. 1990 · 03/1990 · 03/15/1990" autocomplete="off">
+          <span class="hint">Formats: YYYY &nbsp;·&nbsp; MM/YYYY &nbsp;·&nbsp; MM/DD/YYYY</span>
+        </div>
+
+        <!-- Location Row -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="f-city">City</label>
+            <input type="text" id="f-city" placeholder="City" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="f-country">Country</label>
+            <input type="text" id="f-country" placeholder="Country" autocomplete="off">
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button class="btn-danger hidden" id="btn-dlg-delete" onclick="deleteFromDialog()">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" style="margin-right:5px">
+            <path d="M2 4h12M6 4V2h4v2M5 4v9h6V4H5z" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Delete
+        </button>
+        <div class="dialog-footer-right">
+          <button class="btn-secondary" onclick="closeDialog()">Cancel</button>
+          <button class="btn-primary" onclick="saveFromDialog()">Save Person</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Relationship Chooser Popup (for + buttons) -->
+  <div id="rel-popup" class="hidden">
+    <div class="rel-popup-arrow"></div>
+    <div class="rel-popup-inner" id="rel-popup-inner"></div>
+  </div>
+
+
+  <script src="js/constants.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/image.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/dialog.js"></script>
+  <script src="js/tree.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/panZoom.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
